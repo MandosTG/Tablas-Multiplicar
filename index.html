@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aventura de Multiplicar</title>
+    <style>
+        /* Variables y Reseteo */
+        :root {
+            --bg-color: #F0F8FF;
+            --primary: #FF9F1C;
+            --secondary: #2EC4B6;
+            --text-dark: #2B2D42;
+            --bubble-bg: #FDFFFC;
+            --success: #38B000;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        body {
+            font-family: 'Comic Sans MS', 'Arial Rounded MT Bold', 'Nunito', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-dark);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        /* Contenedores Principales */
+        .screen {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            max-width: 800px;
+            padding: 20px;
+            text-align: center;
+            opacity: 0;
+            transition: opacity 0.4s ease-in-out;
+        }
+
+        .screen.active {
+            display: flex;
+            opacity: 1;
+        }
+
+        /* Pantalla Menú */
+        h1 {
+            font-size: 3rem;
+            color: var(--primary);
+            margin-bottom: 30px;
+            text-shadow: 2px 2px 0px #FFE6A7;
+        }
+
+        .grid-menu {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 15px;
+        }
+
+        .btn-menu {
+            background-color: var(--secondary);
+            color: white;
+            border: none;
+            border-radius: 20px;
+            font-size: 2.5rem;
+            font-weight: bold;
+            padding: 20px;
+            cursor: pointer;
+            box-shadow: 0 6px 0 #1b857a;
+            transition: transform 0.1s, box-shadow 0.1s;
+        }
+
+        .btn-menu:active {
+            transform: translateY(6px);
+            box-shadow: 0 0 0 #1b857a;
+        }
+
+        /* Pantalla Juego */
+        .equation {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            font-size: 5rem;
+            font-weight: bold;
+            margin-bottom: 30px;
+        }
+
+        .result-btn {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            font-size: 5rem;
+            font-weight: bold;
+            font-family: inherit;
+            width: 150px;
+            height: 120px;
+            cursor: pointer;
+            box-shadow: 0 8px 0 #cc7a10;
+            transition: all 0.2s;
+            animation: pulse 2s infinite;
+        }
+
+        .result-btn:active {
+            transform: translateY(8px);
+            box-shadow: 0 0 0 #cc7a10;
+        }
+
+        .result-btn.revealed {
+            background-color: var(--success);
+            box-shadow: 0 8px 0 #206600;
+            animation: none;
+        }
+
+        .result-btn.revealed:active {
+            transform: translateY(8px);
+            box-shadow: 0 0 0 #206600;
+        }
+
+        /* Ayuda Visual (Agrupaciones) */
+        #visual-aid {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            align-items: center;
+            min-height: 250px;
+        }
+
+        .visual-row {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+
+        .bubble {
+            background-color: var(--bubble-bg);
+            color: var(--text-dark);
+            font-size: 2.5rem;
+            font-weight: bold;
+            width: 70px;
+            height: 70px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            border: 4px solid var(--secondary);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            opacity: 0;
+            transform: scale(0.5);
+            animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        /* Animaciones */
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes popIn {
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        @keyframes tada {
+            0% { transform: scale(1); }
+            10%, 20% { transform: scale(0.9) rotate(-3deg); }
+            30%, 50%, 70%, 90% { transform: scale(1.1) rotate(3deg); }
+            40%, 60%, 80% { transform: scale(1.1) rotate(-3deg); }
+            100% { transform: scale(1); }
+        }
+
+        .animate-tada {
+            animation: tada 1s ease;
+        }
+
+        /* Pantalla Final */
+        .btn-back {
+            background-color: var(--secondary);
+            color: white;
+            border: none;
+            border-radius: 20px;
+            font-size: 2rem;
+            font-weight: bold;
+            padding: 15px 40px;
+            margin-top: 30px;
+            cursor: pointer;
+            box-shadow: 0 6px 0 #1b857a;
+        }
+
+        .btn-back:active {
+            transform: translateY(6px);
+            box-shadow: 0 0 0 #1b857a;
+        }
+
+        /* Controles hint */
+        .hint {
+            position: fixed;
+            bottom: 10px;
+            color: #888;
+            font-size: 1rem;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="menu-screen" class="screen active">
+        <h1>¡Elige una tabla para jugar!</h1>
+        <div class="grid-menu" id="menu-grid">
+            </div>
+    </div>
+
+    <div id="game-screen" class="screen">
+        <div class="equation">
+            <span id="multiplicand"></span>
+            <span>×</span>
+            <span id="multiplier"></span>
+            <span>=</span>
+            <button id="result-btn" class="result-btn">?</button>
+        </div>
+        <div id="visual-aid"></div>
+    </div>
+
+    <div id="end-screen" class="screen">
+        <h1 style="font-size: 4rem;">¡Felicidades! 🎉</h1>
+        <p style="font-size: 2rem;">¡Completaste toda la tabla!</p>
+        <button class="btn-back" onclick="showMenu()">Volver al Menú</button>
+    </div>
+
+    <div class="hint">Usa las flechas del teclado ⬅️ ➡️ para avanzar o retroceder</div>
+
+    <script>
+        // Variables de estado
+        let currentTable = 1;
+        let currentStep = 1; // del 1 al 10
+        let isRevealed = false;
+
+        // Referencias del DOM
+        const menuScreen = document.getElementById('menu-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const endScreen = document.getElementById('end-screen');
+        const resultBtn = document.getElementById('result-btn');
+        const multiplicandEl = document.getElementById('multiplicand');
+        const multiplierEl = document.getElementById('multiplier');
+        const visualAidEl = document.getElementById('visual-aid');
+
+        // Inicializar Menú
+        function initMenu() {
+            const menuGrid = document.getElementById('menu-grid');
+            menuGrid.innerHTML = '';
+            for (let i = 1; i <= 10; i++) {
+                const btn = document.createElement('button');
+                btn.className = 'btn-menu';
+                btn.innerText = i;
+                btn.onclick = () => startGame(i);
+                menuGrid.appendChild(btn);
+            }
+        }
+
+        // Cambio de Pantallas
+        function switchScreen(screenElement) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            screenElement.classList.add('active');
+        }
+
+        function showMenu() {
+            switchScreen(menuScreen);
+        }
+
+        // Iniciar Juego
+        function startGame(table) {
+            currentTable = table;
+            currentStep = 1;
+            isRevealed = false;
+            switchScreen(gameScreen);
+            renderGame();
+        }
+
+        // Renderizar la ecuación y la ayuda visual
+        function renderGame() {
+            multiplicandEl.innerText = currentTable;
+            multiplierEl.innerText = currentStep;
+            
+            if (isRevealed) {
+                resultBtn.innerText = currentTable * currentStep;
+                resultBtn.classList.add('revealed');
+            } else {
+                resultBtn.innerText = '?';
+                resultBtn.classList.remove('revealed');
+                // Reiniciar animación del botón para llamar la atención
+                resultBtn.classList.remove('animate-tada');
+            }
+
+            renderVisualAid();
+        }
+
+        // Renderizar agrupaciones (Máximo 5 por fila - Método Singapur)
+        function renderVisualAid() {
+            visualAidEl.innerHTML = '';
+            const maxPerRow = 5;
+            const totalRows = Math.ceil(currentStep / maxPerRow);
+
+            for (let r = 0; r < totalRows; r++) {
+                const rowDiv = document.createElement('div');
+                rowDiv.className = 'visual-row';
+                
+                // Calcular cuántos elementos van en esta fila
+                let itemsInThisRow = maxPerRow;
+                if (r === totalRows - 1 && currentStep % maxPerRow !== 0) {
+                    itemsInThisRow = currentStep % maxPerRow;
+                }
+
+                for (let i = 0; i < itemsInThisRow; i++) {
+                    const bubble = document.createElement('div');
+                    bubble.className = 'bubble';
+                    bubble.innerText = currentTable;
+                    
+                    // Retraso escalonado para la animación de aparición
+                    const delay = (r * maxPerRow + i) * 0.05;
+                    bubble.style.animationDelay = `${delay}s`;
+                    
+                    rowDiv.appendChild(bubble);
+                }
+                visualAidEl.appendChild(rowDiv);
+            }
+        }
+
+        // Lógica de avance
+        function advance() {
+            if (!isRevealed) {
+                // Revelar resultado
+                isRevealed = true;
+                resultBtn.classList.add('animate-tada'); // Celebrar acierto
+                renderGame();
+            } else {
+                // Pasar al siguiente paso
+                if (currentStep < 10) {
+                    currentStep++;
+                    isRevealed = false;
+                    renderGame();
+                } else {
+                    // Fin del juego
+                    switchScreen(endScreen);
+                }
+            }
+        }
+
+        // Lógica de retroceso
+        function goBack() {
+            if (isRevealed) {
+                // Ocultar resultado actual
+                isRevealed = false;
+                renderGame();
+            } else {
+                // Volver a la operación anterior revelada
+                if (currentStep > 1) {
+                    currentStep--;
+                    isRevealed = true;
+                    renderGame();
+                }
+            }
+        }
+
+        // Listeners de Interacción
+        resultBtn.addEventListener('click', advance);
+
+        // Soporte para teclado
+        document.addEventListener('keydown', (e) => {
+            // Solo escuchar si la pantalla de juego está activa
+            if (!gameScreen.classList.contains('active')) return;
+
+            if (e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                advance();
+            } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+                e.preventDefault();
+                goBack();
+            }
+        });
+
+        // Inicializar la app
+        initMenu();
+    </script>
+</body>
+</html>
